@@ -55,6 +55,13 @@ jobs:
             mv /tmp/sdk.bin app/libs/discord_partner_sdk.aar
           fi
           ls -la app/libs
+          # Make sure it really is Discord's SDK (Google Drive etc. sometimes send a web page instead)
+          if ! unzip -l app/libs/discord_partner_sdk.aar 2>/dev/null | grep -q 'prefab/modules/discord_partner_sdk/include/discordpp.h'; then
+            echo "::error::The file from DISCORD_SDK_URL is not Discord's SDK ($(stat -c %s app/libs/discord_partner_sdk.aar) bytes, type: $(file -b app/libs/discord_partner_sdk.aar | cut -c1-80)). Check the link: it must download discord_partner_sdk.aar directly, without a login or warning page."
+            head -c 300 app/libs/discord_partner_sdk.aar | tr -c '[:print:]\n' '.' ; echo
+            exit 1
+          fi
+          echo "Discord SDK OK: $(unzip -l app/libs/discord_partner_sdk.aar | tail -1)"
 
       - name: Signing key
         env:

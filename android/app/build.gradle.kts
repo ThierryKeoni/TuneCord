@@ -12,6 +12,15 @@ val sdkAar = file("libs/discord_partner_sdk.aar")
 val hasSdk = sdkAar.exists()
 if (!hasSdk) logger.warn("TuneCord: libs/discord_partner_sdk.aar not found — building WITHOUT Discord (stub).")
 
+// Unpack the SDK's headers/libraries so CMake can link it directly (no Prefab needed).
+val sdkDir = layout.buildDirectory.dir("discord-sdk").get().asFile
+if (hasSdk) {
+    copy {
+        from(zipTree(sdkAar)) { include("prefab/**", "jni/**") }
+        into(sdkDir)
+    }
+}
+
 // Version follows the desktop app (../package.json).
 val pkgVersion: String = Regex("\"version\"\\s*:\\s*\"([^\"]+)\"")
     .find(rootProject.file("../package.json").readText())?.groupValues?.get(1) ?: "1.0.0"
@@ -35,7 +44,11 @@ android {
         buildConfigField("boolean", "HAS_DISCORD_SDK", hasSdk.toString())
         externalNativeBuild {
             cmake {
-                arguments += listOf("-DANDROID_STL=c++_shared", "-DTUNECORD_HAS_SDK=${if (hasSdk) "ON" else "OFF"}")
+                arguments += listOf(
+                    "-DANDROID_STL=c++_shared",
+                    "-DTUNECORD_HAS_SDK=${if (hasSdk) "ON" else "OFF"}",
+                    "-DDISCORD_SDK_DIR=${sdkDir.absolutePath.replace('\\', '/')}",
+                )
                 cppFlags += "-std=c++17"
             }
         }
@@ -64,7 +77,6 @@ android {
 
     buildFeatures {
         buildConfig = true
-        prefab = true
     }
 
     externalNativeBuild {
