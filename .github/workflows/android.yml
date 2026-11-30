@@ -1,0 +1,80 @@
+name: Android
+
+# Builds the TuneCord APK (phones, tablets and Chromebooks).
+# - Runs on every push that touches android/ (APK is attached to the run under "Artifacts")
+# - Is called by "Build & Release" so the APK lands in every GitHub Release.
+#
+# Discord's Social SDK may not be put in this public repo. Set the repository secret
+# DISCORD_SDK_URL to a direct download link of discord_partner_sdk.aar (or a .zip that
+# contains it). Without it, a "no Discord" test build is made that only shows the UI.
+# Optional: ANDROID_KEYSTORE_B64 + ANDROID_KEYSTORE_PASSWORD for a fixed signing key,
+# so new versions install over the old one.
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Get Discord Social SDK
+        env:
+          DISCORD_SDK_URL: ${{ secrets.DISCORD_SDK_URL }}
+        run: |
+          mkdir -p app/libs
+          if [ -f app/libs/discord_partner_sdk.aar ]; then echo "SDK already present"; exit 0; fi
+          if [ -z "$DISCORD_SDK_URL" ]; then
+            echo "::warning::DISCORD_SDK_URL secret not set — building WITHOUT Discord (UI test build only)."
+            exit 0
+          fi
+          curl -fsSL "$DISCORD_SDK_URL" -o /tmp/sdk.bin
+          if unzip -tq /tmp/sdk.bin >/dev/null 2>&1 && unzip -l /tmp/sdk.bin | grep -q 'discord_partner_sdk.aar'; then
+            # a zip (e.g. Discord's download) that contains the .aar somewhere inside
+            unzip -o -j /tmp/sdk.bin '*discord_partner_sdk.aar' -d app/libs
+          else
+            mv /tmp/sdk.bin app/libs/discord_partner_sdk.aar
+          fi
+          ls -la app/libs
+
+      - name: Signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then echo "$KEYSTORE_B64" | base64 -d > release.keystore; echo "Using the fixed signing key"; else echo "::notice::No signing key secret — using a debug key (uninstall before updating)."; fi
+
+      - name: Build APK
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: gradle --no-daemon --stacktrace assembleRelease
+
+      - name: Name the APK
+        run: |
+          V=$(node -p "require('../package.json').version")
+          if [ -f app/libs/discord_partner_sdk.aar ]; then N="TuneCord-Android-$V.apk"; else N="TuneCord-Android-$V-NO-DISCORD.apk"; fi
+          mkdir -p out && cp app/build/outputs/apk/release/app-release.apk "out/$N" && ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TuneCord-android
+          path: android/out/*.apk
+          if-no-files-found: error

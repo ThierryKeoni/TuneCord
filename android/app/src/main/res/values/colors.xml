@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#FF111214</color>
+    <color name="panel">#FF2B2D31</color>
+    <color name="panel_dark">#FF1E1F22</color>
+    <color name="fg">#FFF2F3F5</color>
+    <color name="dim">#FF949BA4</color>
+    <color name="blurple">#FF5865F2</color>
+    <color name="ok">#FF23A55A</color>
+    <color name="warn">#FFF0B232</color>
+    <color name="bad">#FFF23F43</color>
+    <color name="icon_bg">#FF5865F2</color>
+</resources>
