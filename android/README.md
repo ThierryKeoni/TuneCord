@@ -12,3 +12,5 @@ and signed in on the same device.
 
 Build: put `discord_partner_sdk.aar` in `app/libs` (CI downloads it from the
 `DISCORD_SDK_URL` secret), then `gradle assembleRelease`.
+
+Installing on a Chromebook: see the main README ("Android & Chromebook").
