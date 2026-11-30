@@ -53,6 +53,19 @@ Download from the **[Releases](../../releases)** page. Don't use **Code → Down
 - **macOS:** the `.dmg`. Unsigned builds: right-click → Open.
 - **Linux:** `.AppImage` (make it executable), `.deb` or `.tar.gz`.
 
+## Android & Chromebook (beta)
+
+`TuneCord-Android-x.y.z.apk` shows music from Android apps (Spotify, TIDAL, SoundCloud, Apple Music, Deezer, YouTube Music…) on Discord, on Android phones, tablets and Chromebooks with Play Store support.
+
+- The **Discord app** must be installed and signed in on the same device. TuneCord sends the status through it (Discord's official Social SDK), no extra login.
+- On first start, tap **Allow** to give TuneCord *Notification access*. Android only lets apps see other apps' "now playing" that way; TuneCord never reads your notifications.
+- On a Chromebook, play music in the **Android apps**. Music in the Chrome browser isn't visible to Android apps.
+- Installing an APK on a Chromebook: Settings → Developers → *Linux development environment* → *Develop Android apps* → enable ADB debugging, then `adb install TuneCord-Android-x.y.z.apk` from Linux. School/work Chromebooks usually block this.
+
+### Building it (developer)
+
+Discord's Social SDK can't be committed to this public repo. Download the Android build (1.10 or newer) from the Discord Developer Portal → your app → **Social SDK → Downloads**, upload `discord_partner_sdk.aar` (or the whole zip) somewhere with a direct download link, and save that link as the repository secret `DISCORD_SDK_URL`. Optional: `ANDROID_KEYSTORE_B64` + `ANDROID_KEYSTORE_PASSWORD` for a fixed signing key. Without the SDK secret, CI makes a `…-NO-DISCORD.apk` that only shows the UI.
+
 ## Setup for the developer (once, before you publish)
 
 Discord shows Rich Presence under an "application". You make one for free, and everyone who downloads TuneCord uses it:
