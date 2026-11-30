@@ -36,6 +36,9 @@
             </intent-filter>
         </activity>
 
+        <!-- Discord SDK parts for voice chat / login — not used (no microphone, no extra login). -->
+        <service android:name="com.discord.socialsdk.ForegroundService" tools:node="remove" />
+
         <service
             android:name=".MediaListenerService"
             android:exported="true"

@@ -52,9 +52,10 @@ extern "C" JNIEXPORT jint JNI_OnLoad(JavaVM *vm, void *) {
 
 static std::shared_ptr<discordpp::Client> gClient;
 
-static std::optional<std::string_view> opt(const std::string &s) {
+// The SDK's setters take std::optional<std::string> (checked against discordpp.h of SDK 1.11).
+static std::optional<std::string> opt(const std::string &s) {
     if (s.empty()) return std::nullopt;
-    return std::string_view(s);
+    return s;
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
@@ -85,7 +86,7 @@ Java_app_tunecord_android_DiscordBridge_nativeUpdate(JNIEnv *env, jobject, jint 
     discordpp::Activity activity;
     activity.SetType(static_cast<discordpp::ActivityTypes>(type));
     if (statusDisplay >= 0) activity.SetStatusDisplayType(static_cast<discordpp::StatusDisplayTypes>(statusDisplay));
-    if (!f[13].empty()) activity.SetName(f[13]);
+    // Note: name and application ID can't be set here — Discord shows your application's name.
     activity.SetDetails(opt(f[0]));
     activity.SetState(opt(f[1]));
     activity.SetDetailsUrl(opt(f[2]));

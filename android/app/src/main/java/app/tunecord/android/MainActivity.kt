@@ -98,15 +98,11 @@ class MainActivity : AppCompatActivity() {
             "TuneCord ${BuildConfig.VERSION_NAME} for Android · ${if (BuildConfig.HAS_DISCORD_SDK) "Discord SDK included" else "built without Discord SDK"}"
     }
 
-    /** Discord's SDK needs the app's activity once (for its Android context). */
+    /** Normally the SDK gets a background stand-in (SdkHost); if that failed, use this screen. */
     private fun initDiscordSdk() {
         if (!BuildConfig.HAS_DISCORD_SDK) return
-        try {
-            val cls = Class.forName("com.discord.socialsdk.DiscordSocialSdkInit")
-            cls.getMethod("setEngineActivity", android.app.Activity::class.java).invoke(null, this)
-        } catch (t: Throwable) {
-            PresenceManager.log("Discord SDK init failed: ${t.cause?.message ?: t.message}")
-        }
+        if (SdkHost.install(applicationContext) == null) return
+        SdkHost.installFallback(this)?.let { PresenceManager.log("Discord SDK init failed: $it") }
     }
 
     override fun onResume() {

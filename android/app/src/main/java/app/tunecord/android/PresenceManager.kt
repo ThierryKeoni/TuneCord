@@ -32,6 +32,8 @@ object PresenceManager {
     private val lookups = Executors.newSingleThreadExecutor()
 
     private var initialised = false
+    @Volatile var sdkHostError: String? = null
+        private set
     private var appIdSet: String? = null
 
     private var players: List<Track> = emptyList()
@@ -60,6 +62,13 @@ object PresenceManager {
         initialised = true
         settings = Settings(context.applicationContext)
         DiscordBridge.onResult = { ok, msg -> onDiscordResult(ok, msg) }
+        // Give Discord's SDK its Android context before the first call (on the main thread).
+        val app = context.applicationContext
+        main.post {
+            val err = SdkHost.install(app)
+            if (err != null && err != "no SDK") log("Background mode unavailable ($err) — keep TuneCord open")
+            sdkHostError = err
+        }
         handler.post {
             log(
                 when {
@@ -156,7 +165,7 @@ object PresenceManager {
             f[0] = clip("🎵 Listening to music")
             f[4] = ICON_BASE_URL + "logo.png"
             f[13] = name
-            return Activity(type, 0, f, 0, 0, listOf(name, "🎵 Listening to music"))
+            return Activity(type, 0, f, 0, 0, listOf("Listening to TuneCord", "🎵 Listening to music"))
         }
         val album = t.album.ifBlank { cover?.album.orEmpty() }
         val f = arrayOfNulls<String>(14)
@@ -191,7 +200,7 @@ object PresenceManager {
             if (settings.timestamps == "progress" && dur > 0) end = start + dur
         }
         val verb = if (type == 0) "Playing" else "Listening to"
-        return Activity(type, statusDisplay, f, start, end, listOfNotNull("$verb $name", f[0], f[1], f[5]))
+        return Activity(type, statusDisplay, f, start, end, listOfNotNull("$verb TuneCord · on ${t.player}", f[0], f[1], f[5]))
     }
 
     private fun recompute() {
